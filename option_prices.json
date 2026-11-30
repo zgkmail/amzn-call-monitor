@@ -1,8 +1,8 @@
 {
-  "as_of_et": "2026-11-30 11:31 ET",
-  "as_of_utc": "2026-11-30T16:31:15Z",
-  "amzn_price": 256.41,
-  "change_pct": 0.9,
+  "as_of_et": "2026-11-30 12:31 ET",
+  "as_of_utc": "2026-11-30T17:31:21Z",
+  "amzn_price": 256.2,
+  "change_pct": 0.82,
   "legs": [
     {
       "leg": "JAN300",
@@ -11,7 +11,7 @@
       "expiry": "2027-01-15",
       "dte": 46,
       "premium_sold": 5.0,
-      "bid": 1.3,
+      "bid": 1.32,
       "ask": 1.35,
       "mid": 1.33,
       "profit_pct": 73.4
