@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-11-27 16:48 ET",
-  "as_of_utc": "2026-11-27T21:48:05Z",
+  "as_of_et": "2026-11-30 08:31 ET",
+  "as_of_utc": "2026-11-30T13:31:20Z",
   "amzn_price": 254.12,
   "change_pct": 3.96,
   "legs": [
@@ -9,12 +9,12 @@
       "symbol": "AMZN270115C300",
       "strike": 300,
       "expiry": "2027-01-15",
-      "dte": 49,
+      "dte": 46,
       "premium_sold": 5.0,
-      "bid": 1.24,
-      "ask": 1.37,
-      "mid": 1.31,
-      "profit_pct": 73.8
+      "bid": 1.36,
+      "ask": 1.8,
+      "mid": 1.58,
+      "profit_pct": 68.4
     }
   ]
 }
