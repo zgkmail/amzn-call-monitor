@@ -1,11 +1,11 @@
 [
   {
-    "leg": "Jan300",
+    "leg": "Jan280",
     "contracts": 6,
-    "strike": 300,
+    "strike": 280,
     "expiry": "2027-01-15",
     "premium": 5.00,
-    "option_symbol": "AMZN270115C300",
-    "notes": "Jan leg filled Nov 10 at $5.00; GTC BTC at $1.00"
+    "option_symbol": "AMZN270115C280",
+    "notes": "Jan leg filled Nov 30 at $5.00; GTC BTC at $1.00"
   }
 ]
