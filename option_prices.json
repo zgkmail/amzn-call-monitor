@@ -1,8 +1,8 @@
 {
-  "as_of_et": "2026-12-01 10:31 ET",
-  "as_of_utc": "2026-12-01T15:31:14Z",
-  "amzn_price": 255.48,
-  "change_pct": -1.26,
+  "as_of_et": "2026-12-01 11:31 ET",
+  "as_of_utc": "2026-12-01T16:31:08Z",
+  "amzn_price": 256.27,
+  "change_pct": -0.95,
   "legs": [
     {
       "leg": "JAN300",
@@ -12,7 +12,7 @@
       "dte": 45,
       "premium_sold": 5.0,
       "bid": 1.09,
-      "ask": 1.18,
+      "ask": 1.19,
       "mid": 1.14,
       "profit_pct": 77.2
     }
