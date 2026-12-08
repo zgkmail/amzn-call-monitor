@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-12-07 21:46 ET",
-  "as_of_utc": "2026-12-08T02:46:13Z",
+  "as_of_et": "2026-12-08 08:31 ET",
+  "as_of_utc": "2026-12-08T13:31:18Z",
   "amzn_price": 255.26,
   "change_pct": 0.29,
   "legs": [
@@ -11,10 +11,10 @@
       "expiry": "2027-01-15",
       "dte": 38,
       "premium_sold": 5.0,
-      "bid": 3.4,
-      "ask": 3.55,
-      "mid": 3.47,
-      "profit_pct": 30.6
+      "bid": 3.65,
+      "ask": 3.9,
+      "mid": 3.77,
+      "profit_pct": 24.6
     }
   ]
 }
