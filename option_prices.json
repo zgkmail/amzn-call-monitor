@@ -1,8 +1,8 @@
 {
-  "as_of_et": "2026-12-08 12:31 ET",
-  "as_of_utc": "2026-12-08T17:31:47Z",
-  "amzn_price": 259.0,
-  "change_pct": 1.47,
+  "as_of_et": "2026-12-08 13:31 ET",
+  "as_of_utc": "2026-12-08T18:31:19Z",
+  "amzn_price": 260.35,
+  "change_pct": 1.99,
   "legs": [
     {
       "leg": "JAN280",
@@ -11,10 +11,10 @@
       "expiry": "2027-01-15",
       "dte": 38,
       "premium_sold": 5.0,
-      "bid": 4.35,
-      "ask": 4.45,
-      "mid": 4.4,
-      "profit_pct": 12.0
+      "bid": 4.5,
+      "ask": 4.6,
+      "mid": 4.55,
+      "profit_pct": 9.0
     }
   ]
 }
