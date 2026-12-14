@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-12-12 01:20 ET",
-  "as_of_utc": "2026-12-12T06:20:26Z",
+  "as_of_et": "2026-12-14 08:31 ET",
+  "as_of_utc": "2026-12-14T13:31:21Z",
   "amzn_price": 252.39,
   "change_pct": 1.0,
   "legs": [
@@ -9,24 +9,24 @@
       "symbol": "AMZN270115C280",
       "strike": 280,
       "expiry": "2027-01-15",
-      "dte": 34,
+      "dte": 32,
       "premium_sold": 5.0,
-      "bid": 2.1,
-      "ask": 2.21,
-      "mid": 2.16,
-      "profit_pct": 56.8
+      "bid": 2.0,
+      "ask": 3.0,
+      "mid": 2.5,
+      "profit_pct": 50.0
     },
     {
       "leg": "FEB300",
       "symbol": "AMZN270219C300",
       "strike": 300,
       "expiry": "2027-02-19",
-      "dte": 69,
+      "dte": 67,
       "premium_sold": 5.5,
-      "bid": 3.45,
-      "ask": 3.6,
-      "mid": 3.53,
-      "profit_pct": 35.8
+      "bid": 2.4,
+      "ask": 5.15,
+      "mid": 3.78,
+      "profit_pct": 31.3
     }
   ]
 }
