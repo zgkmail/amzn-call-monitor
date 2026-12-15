@@ -1,8 +1,8 @@
 {
-  "as_of_et": "2026-12-15 14:31 ET",
-  "as_of_utc": "2026-12-15T19:31:23Z",
-  "amzn_price": 253.98,
-  "change_pct": 0.28,
+  "as_of_et": "2026-12-15 15:31 ET",
+  "as_of_utc": "2026-12-15T20:31:17Z",
+  "amzn_price": 253.3,
+  "change_pct": 0.01,
   "legs": [
     {
       "leg": "JAN280",
@@ -11,10 +11,10 @@
       "expiry": "2027-01-15",
       "dte": 31,
       "premium_sold": 5.0,
-      "bid": 2.03,
-      "ask": 2.18,
-      "mid": 2.1,
-      "profit_pct": 58.0
+      "bid": 2.22,
+      "ask": 2.29,
+      "mid": 2.25,
+      "profit_pct": 55.0
     },
     {
       "leg": "FEB300",
@@ -23,10 +23,10 @@
       "expiry": "2027-02-19",
       "dte": 66,
       "premium_sold": 5.5,
-      "bid": 3.5,
-      "ask": 3.65,
-      "mid": 3.58,
-      "profit_pct": 34.9
+      "bid": 3.6,
+      "ask": 3.75,
+      "mid": 3.67,
+      "profit_pct": 33.3
     }
   ]
 }
