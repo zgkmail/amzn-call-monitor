@@ -1,11 +1,11 @@
 name: AMZN Covered Call Monitor
 
 on:
-  schedule:
-    # Every 30 minutes Mon–Fri, 13:00–21:30 UTC. Cron is UTC, so this is 8:00am–4:30pm ET
-    # in winter (EST) and 9:00am–5:30pm ET in summer (EDT): both cover the 4:00pm close.
-    - cron: "0,30 13-21 * * 1-5"
-  workflow_dispatch:  # allows manual trigger from GitHub UI anytime
+  # Started by an external cron-job.org job (hourly at :30, Mon–Fri, 13:30–21:30 UTC =
+  # 8:30am–4:30pm ET in winter, 9:30am–5:30pm ET in summer) through the workflow_dispatch
+  # API, and by hand from the Actions tab. GitHub's own `schedule` trigger was removed:
+  # it fired hours late or not at all, and its stray overnight runs rewrote the price log.
+  workflow_dispatch:
 
 jobs:
   monitor:

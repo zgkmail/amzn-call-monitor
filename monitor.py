@@ -1,7 +1,7 @@
 """
 AMZN Covered Call Monitor
 Checks alert conditions and sends Gmail notifications.
-Runs via GitHub Actions on a schedule during market hours.
+Runs via GitHub Actions, started hourly during market hours by a cron-job.org job.
 """
 
 import json

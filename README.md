@@ -1,11 +1,11 @@
 # AMZN Covered Call Monitor
 
 Automated alert system for your AMZN covered call ladder.
-Runs on GitHub Actions — no server, no computer left on.
+Runs on GitHub Actions, started by a cron-job.org job — no server, no computer left on.
 
 ## What it does
 
-- Checks AMZN price every 30 minutes on weekdays, 13:00–21:30 UTC (8:00am–4:30pm ET in winter, 9:00am–5:30pm ET in summer), so the 4pm close is always captured. GitHub often starts scheduled runs 30–60 minutes late.
+- Checks AMZN price hourly at :30 on weekdays, 13:30–21:30 UTC (8:30am–4:30pm ET in winter, 9:30am–5:30pm ET in summer), so the 4pm close is captured. An external cron-job.org job starts each run through the GitHub `workflow_dispatch` API; the workflow has no GitHub `schedule` trigger, because GitHub's cron ran hours late or not at all.
 - Sends Gmail alerts to zgkmail@gmail.com when:
   - AMZN is within 2% of any strike (assignment risk)
   - AMZN is within 4% of any strike (early warning)
