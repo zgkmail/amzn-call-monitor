@@ -17,6 +17,8 @@ os.chdir(HERE)
 
 from flask import Flask, jsonify, request, send_from_directory
 
+from market_data import get_source
+
 from monitor import (
     MAX_LEGS,
     days_to_expiry,
@@ -157,6 +159,7 @@ def api_status():
                 "total": len(alerts),
             },
             "chat_enabled":   bool(os.environ.get("ANTHROPIC_API_KEY")),
+            "data_source":    get_source().label,
         })
 
     except Exception as exc:
@@ -248,7 +251,7 @@ def _build_analysis_system(mkt, positions, alerts, chain_snapshot):
         f" | prev close ${mkt['prev_close']} | 30D IV {mkt['iv'] or 'n/a'}%\n\n"
         f"Open positions ({len(positions)}/{MAX_LEGS} legs):\n" + "\n".join(pos_lines) + "\n\n"
         f"Active alerts:\n" + "\n".join(alert_lines) + "\n\n"
-        f"Available option chains (calls, ~2–25% OTM, data ~15 min delayed):"
+        f"Available option chains (calls, ~2–25% OTM, data: {get_source().label}; delta from hourly greeks):"
         + "".join(chain_lines)
     )
 

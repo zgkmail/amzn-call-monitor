@@ -137,7 +137,7 @@
   </main>
 
   <footer class="text-center text-xs text-gray-800 pb-8">
-    Data: Yahoo Finance (~15 min delayed) · Alerts via monitor.py
+    Data: <span id="data-source">Tradier (Yahoo fallback)</span> · Alerts via monitor.py
   </footer>
 
   <!-- Chat FAB -->
@@ -445,6 +445,7 @@ function renderHeader(mkt, asOf) {
 
 function render(data) {
   renderHeader(data.market, data.as_of);
+  if (data.data_source) document.getElementById('data-source').textContent = data.data_source;
   document.getElementById('mkt-alerts').innerHTML     = data.mkt_alerts.map(alertItem).join('');
   document.getElementById('positions-grid').innerHTML = data.positions.map(posCard).join('');
   renderSummary(data.positions);
@@ -598,7 +599,7 @@ async function generateAnalysis() {
 
     body.className = 'text-sm text-gray-300 leading-relaxed space-y-2';
     body.innerHTML = markdownLite(esc(data.content));
-    asof.textContent = 'Generated at ' + data.as_of + ' (chain data ~15 min delayed)';
+    asof.textContent = 'Generated at ' + data.as_of + '';
     asof.classList.remove('hidden');
     label.textContent = 'Regenerate';
   } catch (err) {

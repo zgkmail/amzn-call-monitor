@@ -72,20 +72,38 @@ Edit the constants at the top of `monitor.py`:
 | `DROP_ALERT_PCT`     | 5.0     | AMZN daily drop % to alert           |
 | `EARNINGS_WARN_DAYS` | 14      | Days before earnings to start warning |
 
-## Upgrading to Tradier (real-time data)
+## Market data: Tradier (real-time) with Yahoo fallback
 
-When you have your Tradier API token:
-1. Add `TRADIER_TOKEN` to GitHub Secrets
-2. The monitor.py file has a commented Tradier section ready to swap in
+`market_data.py` serves all quotes and option chains.
 
-## Files
+- **Tradier** (used when `TRADIER_TOKEN` is set): real-time AMZN quote and option
+  chains, plus ORATS greeks (delta, gamma, theta, vega, IV) that Tradier refreshes
+  about once an hour during market hours. Needs a Tradier brokerage account's
+  production token (sandbox tokens are delayed and have no greeks; point
+  `TRADIER_BASE_URL` at `https://sandbox.tradier.com/v1` to use one).
+- **Yahoo Finance** (fallback): ~15 min delayed, no greeks. Used when no token is
+  set, and per request whenever a Tradier call fails.
 
-```
-amzn-call-monitor/
-├── positions.json              ← edit this to manage your legs
-├── monitor.py                  ← alert logic and email sender
-├── .github/
-│   └── workflows/
-│       └── monitor.yml         ← GitHub Actions schedule
-└── README.md
-```
+Setup: add the `TRADIER_TOKEN` repository secret (`gh secret set TRADIER_TOKEN`).
+For `webapp.py` locally, export `TRADIER_TOKEN` in the shell first.
+
+## option_prices.json (read by the Google Sheet and the morning brief)
+
+Written on every run. The v1 keys are unchanged; schema v2 only adds keys.
+
+| Key | Meaning |
+|-----|---------|
+| `as_of_et`, `as_of_utc` | When the monitor ran |
+| `amzn_price`, `change_pct` | AMZN last price and % change vs. previous close |
+| `schema_version` | `2` |
+| `source`, `realtime` | `tradier`, `yahoo` or `mixed`; `true` only when all data came from Tradier |
+| `underlying` | last, bid, ask, prev_close, change, change_pct, open, high, low, volume, avg_volume, week_52_high/low, quote_time_et |
+| `iv_atm_30d` | At-the-money IV (%) of the expiry nearest 30 DTE |
+| `earnings` | `date`, `days_until`, `stale` (true once the date in monitor.py has passed) |
+| `portfolio` | open_legs, contracts, shares_covered, premium_collected, cost_to_close (at ask), unrealized_pnl (at mid), delta_shares (share-equivalent delta of the short calls), theta_per_day ($ earned per day) |
+| `alerts` | Current alert `level` (RISK/WARN) and `title` |
+| `legs[]` | v1: leg, symbol, strike, expiry, dte, premium_sold, bid, ask, mid, profit_pct |
+| `legs[]` (v2) | occ_symbol, contracts, otm_pct, last, volume, open_interest, iv (%), delta, gamma, theta, vega (per share), greeks_as_of, cost_to_close, unrealized_pnl, notes |
+| `legs[].roll_candidates[]` | Same strike, +$5 and +$10 on the next 2 expiries: expiry, dte, strike, bid, ask, mid, delta, iv, net_credit (new bid − current ask, per share) |
+
+Greeks and `iv` are `null` when the data came from Yahoo.

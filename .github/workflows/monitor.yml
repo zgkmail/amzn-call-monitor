@@ -23,12 +23,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install yfinance
+        run: pip install yfinance pandas
 
       - name: Run monitor
         env:
           GMAIL_FROM:     ${{ secrets.GMAIL_FROM }}
           GMAIL_APP_PASS: ${{ secrets.GMAIL_APP_PASS }}
+          TRADIER_TOKEN:  ${{ secrets.TRADIER_TOKEN }}
         run: python monitor.py
 
       - name: Commit option price log

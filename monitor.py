@@ -18,7 +18,9 @@ ET = ZoneInfo("America/New_York")
 def _now_et():
     return datetime.now(ET)
 
-import yfinance as yf
+import pandas as pd
+
+from market_data import get_source, occ_symbol
 
 # ── CONFIG ────────────────────────────────────────────────────────────────
 GMAIL_TO      = "zgkmail@gmail.com"
@@ -46,59 +48,86 @@ ANALYSIS_MAX_EXP    = 4     # number of expiries to fetch
 ANALYSIS_MIN_OTM    = 0.02  # 2% OTM lower bound
 ANALYSIS_MAX_OTM    = 0.25  # 25% OTM upper bound
 
-# ── YAHOO FINANCE LOGGING ─────────────────────────────────────────────────
+# ── DATA LOGGING ──────────────────────────────────────────────────────────
 def _yf_log(call, ok, detail=""):
     status = "OK  " if ok else "FAIL"
     note   = f"  {detail}" if detail else ""
-    print(f"[YF] {call:<26} {status}{note}", flush=True)
+    print(f"[DATA] {call:<26} {status}{note}", flush=True)
+
+def _src():
+    return get_source()
+
+def _round(v, n=2):
+    return None if v is None or pd.isna(v) else round(float(v), n)
+
+def _row_quote(row):
+    """Normalized quote dict for one chain row (bid/ask/mid + greeks when available)."""
+    bid = round(float(row["bid"]), 2)
+    ask = round(float(row["ask"]), 2)
+    iv  = _round(row["iv"], 4)
+    return {
+        "bid":           bid,
+        "ask":           ask,
+        "mid":           round((bid + ask) / 2, 2),
+        "last":          _round(row["last"]),
+        "volume":        int(row["volume"] or 0),
+        "open_interest": int(row["open_interest"] or 0),
+        "iv":            round(iv * 100, 1) if iv is not None else None,
+        "delta":         _round(row["delta"], 4),
+        "gamma":         _round(row["gamma"], 4),
+        "theta":         _round(row["theta"], 4),
+        "vega":          _round(row["vega"], 4),
+        "greeks_as_of":  row["greeks_as_of"],
+        "occ_symbol":    row["symbol"],
+    }
 
 # ── LOAD POSITIONS ────────────────────────────────────────────────────────
 def load_positions():
     with open(POSITIONS_FILE) as f:
         return json.load(f)
 
-# ── MARKET DATA (Yahoo Finance) ───────────────────────────────────────────
+# ── MARKET DATA ───────────────────────────────────────────────────────────
 def get_market_data():
-    ticker = yf.Ticker("AMZN")
-    info   = ticker.fast_info
-    hist   = ticker.history(period="2d")
-
-    price      = round(info.last_price, 2)
-    prev_close = round(hist["Close"].iloc[-2], 2) if len(hist) >= 2 else price
+    src   = _src()
+    q     = src.quote()
+    price = round(q["last"], 2)
+    prev_close = round(q["prev_close"], 2) if q.get("prev_close") else price
     change_pct = round((price - prev_close) / prev_close * 100, 2)
     _yf_log("market data", True, f"AMZN ${price} ({change_pct:+.2f}%)")
 
+    iv = None
     try:
-        exp_dates = ticker.options
+        exp_dates = src.expirations()
         if exp_dates:
             # Pick the expiry closest to 30 DTE for a meaningful IV reading
             target_exp = min(
                 exp_dates,
                 key=lambda e: abs((datetime.strptime(e, "%Y-%m-%d").date() - date.today()).days - 30)
             )
-            dte_used   = (datetime.strptime(target_exp, "%Y-%m-%d").date() - date.today()).days
-            chain = ticker.option_chain(target_exp)
-            calls = chain.calls
-            atm   = calls.iloc[(calls["strike"] - price).abs().argsort()[:1]]
-            iv    = round(float(atm["impliedVolatility"].values[0]) * 100, 1)
+            dte_used = (datetime.strptime(target_exp, "%Y-%m-%d").date() - date.today()).days
+            calls    = src.calls(target_exp).dropna(subset=["iv"])
+            atm      = calls.iloc[(calls["strike"] - price).abs().argsort()[:1]]
+            iv       = round(float(atm["iv"].values[0]) * 100, 1)
             _yf_log("IV (ATM chain)", True, f"{iv}%  [{target_exp} / {dte_used} DTE]")
         else:
-            iv = None
             _yf_log("IV (ATM chain)", False, "no expiries returned")
     except Exception as e:
-        iv = None
         _yf_log("IV (ATM chain)", False, str(e))
 
-    return {"price": price, "prev_close": prev_close, "change_pct": change_pct, "iv": iv}
+    return {"price": price, "prev_close": prev_close, "change_pct": change_pct, "iv": iv,
+            "quote": q}
 
-# ── OPTION QUOTES (Yahoo Finance) ─────────────────────────────────────────
+# ── OPTION QUOTES ─────────────────────────────────────────────────────────
 def get_option_quotes(positions):
-    """Fetch bid/ask/mid for each position from Yahoo Finance option chains.
-    Data is delayed (~15 min) but sufficient for monitoring purposes.
-    Returns {option_symbol: {bid, ask, mid}} or {} on failure."""
-    result    = {}
-    ticker    = yf.Ticker("AMZN")
-    available = set(ticker.options)
+    """Fetch quotes (bid/ask/mid, volume, OI, IV, greeks) for each open position.
+    Returns {option_symbol: {...}} or {} on failure."""
+    src    = _src()
+    result = {}
+    try:
+        available = set(src.expirations())
+    except Exception as e:
+        _yf_log("quotes expirations", False, str(e))
+        return result
 
     # Group by expiry to minimise API calls (one chain fetch per expiry date)
     by_expiry = {}
@@ -108,21 +137,19 @@ def get_option_quotes(positions):
 
     for exp, legs in by_expiry.items():
         if exp not in available:
-            _yf_log(f"quotes chain {exp}", False, "expiry not in Yahoo chain")
+            _yf_log(f"quotes chain {exp}", False, "expiry not listed")
             continue
         try:
-            calls = ticker.option_chain(exp).calls
+            calls   = src.calls(exp)
             fetched = []
             for pos in legs:
                 row = calls[calls["strike"] == float(pos["strike"])]
                 if row.empty:
                     _yf_log(f"quotes chain {exp}", False, f"strike ${pos['strike']} not found")
                     continue
-                bid = round(float(row["bid"].values[0]), 2)
-                ask = round(float(row["ask"].values[0]), 2)
-                mid = round((bid + ask) / 2, 2)
-                result[pos["option_symbol"]] = {"bid": bid, "ask": ask, "mid": mid}
-                fetched.append(f"${pos['strike']} mid=${mid}")
+                q = _row_quote(row.iloc[0])
+                result[pos["option_symbol"]] = q
+                fetched.append(f"${pos['strike']} mid=${q['mid']} delta={q['delta']}")
             if fetched:
                 _yf_log(f"quotes chain {exp}", True, "  ".join(fetched))
         except Exception as e:
@@ -133,25 +160,22 @@ def get_option_quotes(positions):
 # ── ROLL QUOTES ───────────────────────────────────────────────────────────
 def get_roll_quotes(positions):
     """Fetch call chains for the next 2 expiry dates beyond each position's expiry.
-    Returns {expiry_str: {strike_float: {bid, ask, mid}}}"""
-    ticker    = yf.Ticker("AMZN")
-    available = list(ticker.options)
-    needed    = set()
+    Returns {expiry_str: {strike_float: {bid, ask, mid, delta, iv, ...}}}"""
+    src = _src()
+    try:
+        available = sorted(src.expirations())
+    except Exception as e:
+        _yf_log("roll expirations", False, str(e))
+        return {}
+    needed = set()
     for pos in positions:
         after = [e for e in available if e > pos["expiry"]]
         needed.update(after[:2])
     result = {}
     for exp in sorted(needed):
         try:
-            calls = ticker.option_chain(exp).calls
-            result[exp] = {
-                float(r["strike"]): {
-                    "bid": round(float(r["bid"]), 2),
-                    "ask": round(float(r["ask"]), 2),
-                    "mid": round((float(r["bid"]) + float(r["ask"])) / 2, 2),
-                }
-                for _, r in calls.iterrows()
-            }
+            calls = src.calls(exp)
+            result[exp] = {float(r["strike"]): _row_quote(r) for _, r in calls.iterrows()}
             _yf_log(f"roll chain {exp}", True, f"{len(result[exp])} strikes")
         except Exception as e:
             _yf_log(f"roll chain {exp}", False, str(e))
@@ -195,7 +219,7 @@ def _roll_plan(pos, close_ask, roll_quotes, strike_delta=0, after_expiry=None):
         f"     Step 2 — Sell to open:  ${closest:.0f} Call  {next_exp} ({new_dte} DTE)"
         f" @ ${q['bid']:.2f} bid  ->  +${q['bid'] * shares:,.0f} ({contracts} contracts)\n"
         f"     Net: {sign}${abs(net_per_sh):.2f}/sh · {sign}${abs(net_total):,.0f} total"
-        f" ({flow})  [Yahoo ~15 min delayed]"
+        f" ({flow})  [{_src().label}]"
     )
 
 def _build_roll_reco(pos, close_ask, roll_quotes, deltas, fallback, suffix=""):
@@ -588,8 +612,7 @@ def get_leg_recommendation(positions, mkt):
     today = date.today()
 
     try:
-        ticker    = yf.Ticker("AMZN")
-        available = list(ticker.options)
+        available = list(_src().expirations())
     except Exception:
         return None
 
@@ -615,7 +638,7 @@ def get_leg_recommendation(positions, mkt):
     target_strike = max(base, round(price * 1.10 / 5) * 5)
 
     try:
-        chain  = yf.Ticker("AMZN").option_chain(target_expiry).calls
+        chain  = _src().calls(target_expiry)
         liquid = chain[chain["bid"] > 0.05].copy()
         if liquid.empty:
             return None
@@ -628,8 +651,8 @@ def get_leg_recommendation(positions, mkt):
         mid     = round((bid + ask) / 2,   2)
         dte     = days_to_expiry(target_expiry)
         otm_pct = round((strike - price) / price * 100, 1)
-        iv_raw  = row.get("impliedVolatility")
-        iv_pct  = round(float(iv_raw) * 100, 1) if iv_raw else None
+        iv_raw  = row.get("iv")
+        iv_pct  = round(float(iv_raw) * 100, 1) if iv_raw is not None and not pd.isna(iv_raw) else None
 
         if mid < 0.10:
             return None
@@ -662,8 +685,7 @@ def get_chain_snapshot(positions, mkt):
     held   = {pos["expiry"] for pos in positions}
 
     try:
-        ticker    = yf.Ticker("AMZN")
-        available = list(ticker.options)
+        available = list(_src().expirations())
     except Exception as e:
         _yf_log("snapshot options list", False, str(e))
         return []
@@ -679,7 +701,7 @@ def get_chain_snapshot(positions, mkt):
         exp = datetime.strptime(exp_str, "%Y-%m-%d").date()
         dte = (exp - today).days
         try:
-            calls    = ticker.option_chain(exp_str).calls
+            calls    = _src().calls(exp_str)
             filtered = calls[(calls["strike"] >= lo) & (calls["strike"] <= hi) & (calls["bid"] > 0.05)]
             strikes  = []
             for _, row in filtered.iterrows():
@@ -687,16 +709,18 @@ def get_chain_snapshot(positions, mkt):
                 bid     = round(float(row["bid"]), 2)
                 ask     = round(float(row["ask"]), 2)
                 mid     = round((bid + ask) / 2, 2)
-                iv_raw  = row.get("impliedVolatility")
+                iv_raw  = row.get("iv")
+                iv_ok   = iv_raw is not None and not pd.isna(iv_raw)
                 strikes.append({
                     "strike":        strike,
                     "otm_pct":       round((strike - price) / price * 100, 1),
                     "bid":           bid,
                     "ask":           ask,
                     "mid":           mid,
-                    "iv":            round(float(iv_raw) * 100, 1) if iv_raw else None,
+                    "iv":            round(float(iv_raw) * 100, 1) if iv_ok else None,
+                    "delta":         _round(row.get("delta"), 3),
                     "volume":        int(row.get("volume") or 0),
-                    "open_interest": int(row.get("openInterest") or 0),
+                    "open_interest": int(row.get("open_interest") or 0),
                 })
             if strikes:
                 result.append({
@@ -811,7 +835,7 @@ def build_email(alerts, positions, mkt, option_quotes=None):
             lines.append(
                 f"     Current: bid ${q['bid']:.2f} / ask ${ask:.2f} / mid ${mid:.2f}  |  "
                 f"P&L: {pnl_sign}${pnl_per_sh:.2f}/sh ({pnl_sign}{pnl_pct}%)  =  "
-                f"{pnl_sign}${pnl_total:,.0f} total  (Yahoo delayed)"
+                f"{pnl_sign}${pnl_total:,.0f} total  ({_src().label})"
             )
         lines.append("")
 
@@ -848,18 +872,71 @@ def send_email(subject, body):
 OPTION_LOG_FILE   = "option_prices.json"
 SUMMARY_SENT_FILE = "last_summary_date.txt"
 
-def save_option_log(positions, mkt, option_quotes):
-    """Write current open leg bid/ask/mid to option_prices.json for external consumption."""
-    legs = []
+OPTION_LOG_SCHEMA = 2
+
+def _roll_candidates(pos, close_ask, roll_quotes):
+    """Same strike, +$5 and +$10 on the next 2 expiries after this leg, with the
+    net credit (new bid - current ask) per share. Empty if no roll data."""
+    out = []
+    for exp in sorted(e for e in roll_quotes if e > pos["expiry"])[:2]:
+        chain = roll_quotes[exp]
+        for bump in (0, 5, 10):
+            k = float(pos["strike"] + bump)
+            q = chain.get(k)
+            if not q:
+                continue
+            out.append({
+                "expiry":     exp,
+                "dte":        days_to_expiry(exp),
+                "strike":     k,
+                "bid":        q["bid"],
+                "ask":        q["ask"],
+                "mid":        q["mid"],
+                "delta":      q.get("delta"),
+                "iv":         q.get("iv"),
+                "net_credit": round(q["bid"] - close_ask, 2) if close_ask is not None else None,
+            })
+    return out
+
+def save_option_log(positions, mkt, option_quotes, alerts=None, roll_quotes=None):
+    """Write option_prices.json for the Google Sheet and the morning brief.
+
+    Schema v1 keys (as_of_et, as_of_utc, amzn_price, change_pct, and per-leg
+    leg/symbol/strike/expiry/dte/premium_sold/bid/ask/mid/profit_pct) are kept
+    unchanged; everything else is additive (schema_version 2)."""
+    src         = _src()
+    price       = mkt["price"]
+    roll_quotes = roll_quotes or {}
+    legs        = []
+    totals      = {"contracts": 0, "premium_collected": 0.0, "cost_to_close": 0.0,
+                   "unrealized_pnl": 0.0, "delta_shares": 0.0, "theta_per_day": 0.0}
+    have_quotes, have_greeks = True, True
+
     for pos in positions:
-        sym = pos.get("option_symbol")
-        oq  = option_quotes.get(sym, {}) if sym else {}
-        bid = oq.get("bid")
-        ask = oq.get("ask")
-        mid = oq.get("mid")
-        premium    = pos["premium"]
+        sym       = pos.get("option_symbol")
+        oq        = option_quotes.get(sym, {}) if sym else {}
+        bid, ask, mid = oq.get("bid"), oq.get("ask"), oq.get("mid")
+        premium   = pos["premium"]
+        contracts = pos["contracts"]
+        shares    = contracts * 100
         profit_pct = round((premium - mid) / premium * 100, 1) if mid is not None else None
+        delta, theta = oq.get("delta"), oq.get("theta")
+
+        totals["contracts"]         += contracts
+        totals["premium_collected"] += premium * shares
+        if mid is not None and ask is not None:
+            totals["cost_to_close"]  += ask * shares
+            totals["unrealized_pnl"] += (premium - mid) * shares
+        else:
+            have_quotes = False
+        if delta is not None and theta is not None:
+            totals["delta_shares"]  += -delta * shares   # short calls: negative delta
+            totals["theta_per_day"] += -theta * shares   # short calls earn theta
+        else:
+            have_greeks = False
+
         legs.append({
+            # ── v1 fields (Google Sheet fetchOptionPrices reads these) ──
             "leg":          pos["leg"].upper(),
             "symbol":       sym,
             "strike":       pos["strike"],
@@ -870,19 +947,77 @@ def save_option_log(positions, mkt, option_quotes):
             "ask":          ask,
             "mid":          mid,
             "profit_pct":   profit_pct,
+            # ── v2 additions ──
+            "occ_symbol":     oq.get("occ_symbol") or occ_symbol(pos["expiry"], pos["strike"]),
+            "contracts":      contracts,
+            "otm_pct":        round((pos["strike"] - price) / price * 100, 2),
+            "last":           oq.get("last"),
+            "volume":         oq.get("volume"),
+            "open_interest":  oq.get("open_interest"),
+            "iv":             oq.get("iv"),
+            "delta":          delta,
+            "gamma":          oq.get("gamma"),
+            "theta":          theta,
+            "vega":           oq.get("vega"),
+            "greeks_as_of":   oq.get("greeks_as_of"),
+            "cost_to_close":  round(ask * shares, 2) if ask is not None else None,
+            "unrealized_pnl": round((premium - mid) * shares, 2) if mid is not None else None,
+            "notes":          pos.get("notes"),
+            "roll_candidates": _roll_candidates(pos, ask, roll_quotes),
         })
 
+    days_to_earn = (EARNINGS_DATE - date.today()).days
+    q = mkt.get("quote") or {}
     payload = {
-        "as_of_et":  _now_et().strftime("%Y-%m-%d %H:%M ET"),
-        "as_of_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "amzn_price": mkt["price"],
+        # ── v1 fields ──
+        "as_of_et":   _now_et().strftime("%Y-%m-%d %H:%M ET"),
+        "as_of_utc":  datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "amzn_price": price,
         "change_pct": mkt["change_pct"],
         "legs":       legs,
+        # ── v2 additions ──
+        "schema_version": OPTION_LOG_SCHEMA,
+        "source":         src.source_name,     # tradier | yahoo | mixed
+        "realtime":       src.realtime,
+        "underlying": {
+            "symbol":        "AMZN",
+            "last":          price,
+            "bid":           q.get("bid"),
+            "ask":           q.get("ask"),
+            "prev_close":    mkt["prev_close"],
+            "change":        round(price - mkt["prev_close"], 2),
+            "change_pct":    mkt["change_pct"],
+            "open":          q.get("open"),
+            "high":          q.get("high"),
+            "low":           q.get("low"),
+            "volume":        q.get("volume"),
+            "avg_volume":    q.get("avg_volume"),
+            "week_52_high":  q.get("week_52_high"),
+            "week_52_low":   q.get("week_52_low"),
+            "quote_time_et": q.get("quote_time_et"),
+        },
+        "iv_atm_30d": mkt.get("iv"),
+        "earnings": {
+            "date":       EARNINGS_DATE.isoformat(),
+            "days_until": days_to_earn,
+            "stale":      days_to_earn < 0,   # EARNINGS_DATE in monitor.py needs updating
+        },
+        "portfolio": {
+            "open_legs":         len(positions),
+            "contracts":         totals["contracts"],
+            "shares_covered":    totals["contracts"] * 100,
+            "premium_collected": round(totals["premium_collected"], 2),
+            "cost_to_close":     round(totals["cost_to_close"], 2) if have_quotes else None,
+            "unrealized_pnl":    round(totals["unrealized_pnl"], 2) if have_quotes else None,
+            "delta_shares":      round(totals["delta_shares"], 1) if have_greeks else None,
+            "theta_per_day":     round(totals["theta_per_day"], 2) if have_greeks else None,
+        },
+        "alerts": [{"level": a["level"], "title": a["title"]} for a in (alerts or [])],
     }
 
     with open(OPTION_LOG_FILE, "w") as f:
         json.dump(payload, f, indent=2)
-    print(f"Option log saved → {OPTION_LOG_FILE}")
+    print(f"Option log saved → {OPTION_LOG_FILE} (source: {src.source_name})")
 
 # ── MAIN ──────────────────────────────────────────────────────────────────
 def main():
@@ -899,7 +1034,6 @@ def main():
         print(f"Option quotes fetched for: {list(option_quotes.keys())}")
     else:
         print("No option quotes available.")
-    save_option_log(positions, mkt, option_quotes)
 
     roll_quotes = get_roll_quotes(positions)
     if roll_quotes:
@@ -907,7 +1041,15 @@ def main():
     else:
         print("No roll quotes available.")
 
-    alerts      = run_alerts(positions, mkt, option_quotes, roll_quotes)
+    # Always write the price log, even if the alert engine fails
+    try:
+        alerts, alert_err = run_alerts(positions, mkt, option_quotes, roll_quotes), None
+    except Exception as e:
+        alerts, alert_err = [], e
+    save_option_log(positions, mkt, option_quotes, alerts, roll_quotes)
+    if alert_err:
+        raise alert_err
+
     risk_alerts = [a for a in alerts if a["level"] == "RISK"]
     warn_alerts = [a for a in alerts if a["level"] == "WARN"]
     print(f"Alerts triggered: {len(alerts)} ({len(risk_alerts)} risk, {len(warn_alerts)} warn)")
