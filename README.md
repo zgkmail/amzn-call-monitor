@@ -5,7 +5,7 @@ Runs on GitHub Actions — no server, no computer left on.
 
 ## What it does
 
-- Checks AMZN price every 30 minutes during market hours (Mon–Fri 9:30am–4:30pm ET)
+- Checks AMZN price every 30 minutes on weekdays, 13:00–21:30 UTC (8:00am–4:30pm ET in winter, 9:00am–5:30pm ET in summer), so the 4pm close is always captured. GitHub often starts scheduled runs 30–60 minutes late.
 - Sends Gmail alerts to zgkmail@gmail.com when:
   - AMZN is within 2% of any strike (assignment risk)
   - AMZN is within 4% of any strike (early warning)

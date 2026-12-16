@@ -2,8 +2,9 @@ name: AMZN Covered Call Monitor
 
 on:
   schedule:
-    # Runs every 30 minutes Mon–Fri during US market hours (9:30am–4:30pm ET = 13:30–20:30 UTC)
-    - cron: "0,30 13-20 * * 1-5"
+    # Every 30 minutes Mon–Fri, 13:00–21:30 UTC. Cron is UTC, so this is 8:00am–4:30pm ET
+    # in winter (EST) and 9:00am–5:30pm ET in summer (EDT): both cover the 4:00pm close.
+    - cron: "0,30 13-21 * * 1-5"
   workflow_dispatch:  # allows manual trigger from GitHub UI anytime
 
 jobs:
