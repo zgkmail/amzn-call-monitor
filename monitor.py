@@ -41,11 +41,15 @@ EARNINGS_CONFIRMED  = False  # estimate (Amazon reports Q4 on the first Thu of F
 EARNINGS_LABEL      = EARNINGS_DATE.strftime("%b ") + str(EARNINGS_DATE.day) + ("" if EARNINGS_CONFIRMED else " (est.)")
 EARNINGS_WARN_DAYS  = 14    # start warning this many days before earnings
 
+# A qualified covered call needs MORE than 30 days to expiry when written, so new
+# legs and roll targets are only taken from expiries at least this far out.
+QCC_MIN_DTE         = 31
+
 # New-leg candidates (written to option_prices.json for the morning brief)
-NEW_LEG_MIN_DTE     = 30    # new-leg window: 30–60 DTE
+NEW_LEG_MIN_DTE     = QCC_MIN_DTE  # new-leg window: 31–60 DTE
 NEW_LEG_MAX_DTE     = 60
 NEW_LEG_MAX_EXP     = 5     # at most this many expiries (covers weeklies across the window)
-NEW_LEG_FALLBACK_DTE = (30, 100)  # if the window has too few unheld expiries, add the nearest ones in this range
+NEW_LEG_FALLBACK_DTE = (QCC_MIN_DTE, 100)  # if the window has too few unheld expiries, add the nearest ones in this range
 NEW_LEG_MIN_OTM     = 0.03  # 3% OTM lower bound
 NEW_LEG_MAX_OTM     = 0.20  # 20% OTM upper bound
 NEW_LEG_STRIKE_STEP = 5     # only $5 strikes, to keep the list short
@@ -162,7 +166,8 @@ def get_option_quotes(positions):
 
 # ── ROLL QUOTES ───────────────────────────────────────────────────────────
 def get_roll_quotes(positions):
-    """Fetch call chains for the next 2 expiry dates beyond each position's expiry.
+    """Fetch call chains for the first 2 expiries after each position's expiry that are
+    at least QCC_MIN_DTE days out (a roll writes a new call, so it must qualify too).
     Returns {expiry_str: {strike_float: {bid, ask, mid, delta, iv, ...}}}"""
     src = _src()
     try:
@@ -172,7 +177,7 @@ def get_roll_quotes(positions):
         return {}
     needed = set()
     for pos in positions:
-        after = [e for e in available if e > pos["expiry"]]
+        after = [e for e in available if e > pos["expiry"] and days_to_expiry(e) >= QCC_MIN_DTE]
         needed.update(after[:2])
     result = {}
     for exp in sorted(needed):
@@ -607,7 +612,8 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
 
 # ── NEW-LEG CANDIDATES ────────────────────────────────────────────────────
 def get_new_leg_candidates(positions, mkt):
-    """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 30–60 DTE window.
+    """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 31–60 DTE window
+    (more than 30 days, so each would be a qualified covered call when written).
     Expiries are ranked by distance from the window within NEW_LEG_FALLBACK_DTE and the
     nearest NEW_LEG_MAX_EXP are kept, so later ones fill in if the window has too few;
     each says whether it is in_window and how far it sits from the open legs.
