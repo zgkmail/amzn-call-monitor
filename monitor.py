@@ -35,7 +35,10 @@ ROLL_DTE_TRIGGER    = 21    # alert when days-to-expiry <= this
 LOSS_MULTIPLE       = 2.0   # alert if current option ask >= X times premium sold
 BUY_BACK_PCT        = 50.0  # alert when call has lost this % of value (profit lock-in)
 DROP_ALERT_PCT      = 5.0   # alert if AMZN drops this % in one day
-EARNINGS_DATE       = date(2026, 7, 30)
+EARNINGS_DATE       = date(2027, 2, 4)   # Q4 2026 report, after close
+EARNINGS_QUARTER    = "Q4"
+EARNINGS_CONFIRMED  = False  # estimate (Amazon reports Q4 on the first Thu of Feb); set True once IR announces it
+EARNINGS_LABEL      = EARNINGS_DATE.strftime("%b ") + str(EARNINGS_DATE.day) + ("" if EARNINGS_CONFIRMED else " (est.)")
 EARNINGS_WARN_DAYS  = 14    # start warning this many days before earnings
 MAX_LEGS            = 3     # recommend a new leg when fewer than this are open
 RECOMMEND_MIN_DTE   = 28    # min DTE for the recommended leg
@@ -270,17 +273,17 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
         alerts.append({
             "level": "RISK" if earn_urgent else "WARN",
             "emoji": "🔴" if earn_urgent else "📅",
-            "title": f"Earnings in {days_to_earn} days (Jul 30)",
+            "title": f"Earnings in {days_to_earn} days ({EARNINGS_LABEL})",
             "detail": (
-                f"AMZN reports Q2 earnings on Jul 30. The options market is pricing in a "
+                f"AMZN reports {EARNINGS_QUARTER} earnings on {EARNINGS_LABEL}. The options market is pricing in a "
                 f"±6% implied move (~${earn_move:.0f} per share). IV typically spikes into "
                 f"the event and collapses immediately after (IV crush), making short calls "
                 f"temporarily more expensive to buy back. Any leg whose expiry falls after "
-                f"Jul 30 carries full earnings risk — a bullish surprise could rapidly push "
+                f"{EARNINGS_LABEL} carries full earnings risk — a bullish surprise could rapidly push "
                 f"AMZN through your strikes."
             ),
             "reco": (
-                f"  A) Roll to post-earnings expiry BEFORE Jul 30: sell the same (or "
+                f"  A) Roll to post-earnings expiry BEFORE {EARNINGS_LABEL}: sell the same (or "
                 f"higher) strike on the next monthly cycle to sidestep the event.\n"
                 f"  B) Close the leg 1–2 weeks before earnings while IV is still elevated "
                 f"— you'll pay more to close, but eliminate binary risk.\n"
@@ -541,7 +544,7 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
             if earn_reco_parts:
                 next_letter = chr(ord("A") + len(earn_reco_parts))
                 earn_reco_parts += [
-                    f"  {next_letter}) Close 1–2 weeks before Jul 30: eliminates gap-risk; "
+                    f"  {next_letter}) Close 1–2 weeks before {EARNINGS_LABEL}: eliminates gap-risk; "
                     f"you pay elevated IV but sidestep the binary event.",
                     f"  {chr(ord(next_letter)+1)}) Convert to a spread: buy a ${strike + 10} Call "
                     f"to cap max loss. Costs ~$0.50–$1.50/sh.\n"
@@ -554,7 +557,7 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
                     f"  A) Roll to post-earnings expiry (e.g., Aug/Sep) at the same or "
                     f"higher strike before Jul 28 — you'll capture elevated pre-earnings "
                     f"IV in the credit you receive.\n"
-                    f"  B) Close the leg 1–2 weeks before Jul 30: yes, you pay elevated "
+                    f"  B) Close the leg 1–2 weeks before {EARNINGS_LABEL}: yes, you pay elevated "
                     f"IV, but you eliminate the gap-risk entirely.\n"
                     f"  C) Convert to a spread: buy a call at ${strike + 10} to cap your "
                     f"maximum loss. Costs ~$0.50–$1.50/sh but limits a runaway scenario.\n"
@@ -566,7 +569,7 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
                 "emoji": "📅",
                 "title": f"Earnings within leg window — ${strike} Call ({leg})",
                 "detail": (
-                    f"Jul 30 earnings falls before your {expiry} expiry, so this leg "
+                    f"{EARNINGS_LABEL} earnings falls before your {expiry} expiry, so this leg "
                     f"carries full binary earnings risk. The options market's implied move "
                     f"is ±6% (~${earn_move:.0f}/sh), which would put AMZN at "
                     f"~${breach_price:.0f} on a bullish print — "
@@ -679,6 +682,7 @@ def get_leg_recommendation(positions, mkt):
             "per_contract":     round(mid * 100, 2),
             "total_4contracts": round(mid * 400, 2),
             "earnings_overlap": earnings_overlap,
+            "earnings_label":   EARNINGS_LABEL,
             "open_legs":        len(positions),
         }
     except Exception:
@@ -1093,6 +1097,7 @@ def save_option_log(positions, mkt, option_quotes, alerts=None, roll_quotes=None
         "earnings": {
             "date":       EARNINGS_DATE.isoformat(),
             "days_until": days_to_earn,
+            "confirmed":  EARNINGS_CONFIRMED,
             "stale":      days_to_earn < 0,   # EARNINGS_DATE in monitor.py needs updating
         },
         "portfolio": {

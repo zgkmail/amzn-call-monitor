@@ -350,7 +350,7 @@ function recCard(rec) {
   const earnWarn = rec.earnings_overlap
     ? `<div class="mt-3 flex items-start gap-2 text-xs text-yellow-300 bg-yellow-950/40 border border-yellow-800 rounded-lg px-3 py-2">
          <span class="shrink-0">⚠</span>
-         <span>Expiry spans Jul 30 earnings — expect elevated IV and assignment risk around that date.</span>
+         <span>Expiry spans ${esc(rec.earnings_label || 'the next')} earnings — expect elevated IV and assignment risk around that date.</span>
        </div>`
     : '';
   const ivLine = rec.iv != null

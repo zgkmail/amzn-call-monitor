@@ -99,7 +99,7 @@ Written on every run. The v1 keys are unchanged; schema v2 only adds keys.
 | `source`, `realtime` | `tradier`, `yahoo` or `mixed`; `true` only when all data came from Tradier |
 | `underlying` | last, bid, ask, prev_close, change, change_pct, open, high, low, volume, avg_volume, week_52_high/low, quote_time_et |
 | `iv_atm_30d` | At-the-money IV (%) of the expiry nearest 30 DTE |
-| `earnings` | `date`, `days_until`, `stale` (true once the date in monitor.py has passed) |
+| `earnings` | `date`, `days_until`, `confirmed` (false while the date is an estimate), `stale` (true once the date in monitor.py has passed) |
 | `portfolio` | open_legs, contracts, shares_covered, premium_collected, cost_to_close (at ask), unrealized_pnl (at mid), delta_shares (share-equivalent delta of the short calls), theta_per_day ($ earned per day) |
 | `alerts` | Current alert `level` (RISK/WARN) and `title` |
 | `legs[]` | v1: leg, symbol, strike, expiry, dte, premium_sold, bid, ask, mid, profit_pct |

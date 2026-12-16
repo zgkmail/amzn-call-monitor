@@ -20,6 +20,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from market_data import get_source
 
 from monitor import (
+    EARNINGS_LABEL,
     MAX_LEGS,
     days_to_expiry,
     get_chain_snapshot,
@@ -96,7 +97,7 @@ def _build_chat_system(mkt: dict, positions: list, alerts: list, rec) -> str:
 
     rec_block = ""
     if rec:
-        earn = " (⚠ spans Jul 30 earnings)" if rec["earnings_overlap"] else ""
+        earn = f" (⚠ spans {EARNINGS_LABEL} earnings)" if rec["earnings_overlap"] else ""
         rec_block = (
             f"\nOpen leg opportunity ({rec['open_legs']}/{MAX_LEGS} legs open):\n"
             f"  ${rec['strike']:.0f} Call · {rec['expiry']} · {rec['dte']} DTE · "
@@ -232,7 +233,7 @@ def _build_analysis_system(mkt, positions, alerts, chain_snapshot):
 
     chain_lines = []
     for exp in chain_snapshot:
-        earn = " ⚠ spans Jul 30 earnings" if exp["earnings_overlap"] else ""
+        earn = f" ⚠ spans {EARNINGS_LABEL} earnings" if exp["earnings_overlap"] else ""
         held = " [already held — shown for roll reference]" if exp["already_held"] else ""
         chain_lines.append(f"\n  Expiry {exp['expiry']} ({exp['dte']} DTE){earn}{held}")
         chain_lines.append(f"  {'Strike':>8}  {'OTM%':>6}  {'Bid':>6}  {'Ask':>6}  {'Mid':>6}  {'IV%':>5}  Vol")
