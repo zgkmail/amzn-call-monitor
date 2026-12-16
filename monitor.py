@@ -40,16 +40,6 @@ EARNINGS_QUARTER    = "Q4"
 EARNINGS_CONFIRMED  = False  # estimate (Amazon reports Q4 on the first Thu of Feb); set True once IR announces it
 EARNINGS_LABEL      = EARNINGS_DATE.strftime("%b ") + str(EARNINGS_DATE.day) + ("" if EARNINGS_CONFIRMED else " (est.)")
 EARNINGS_WARN_DAYS  = 14    # start warning this many days before earnings
-MAX_LEGS            = 3     # recommend a new leg when fewer than this are open
-RECOMMEND_MIN_DTE   = 28    # min DTE for the recommended leg
-RECOMMEND_MAX_DTE   = 70    # max DTE for the recommended leg
-
-# Chain snapshot (for AI analysis)
-ANALYSIS_MIN_DTE    = 14    # earliest expiry to include in chain snapshot
-ANALYSIS_MAX_DTE    = 130   # latest expiry to include in chain snapshot
-ANALYSIS_MAX_EXP    = 4     # number of expiries to fetch
-ANALYSIS_MIN_OTM    = 0.02  # 2% OTM lower bound
-ANALYSIS_MAX_OTM    = 0.25  # 25% OTM upper bound
 
 # New-leg candidates (written to option_prices.json for the morning brief)
 NEW_LEG_MIN_DTE     = 45    # ladder rule: 45–60 DTE when written
@@ -615,79 +605,6 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
 
     return alerts
 
-# ── LEG RECOMMENDATION ────────────────────────────────────────────────────
-def get_leg_recommendation(positions, mkt):
-    """Return a recommended new leg dict, or None if fewer than 3 legs are open or MAX_LEGS are already open."""
-    if len(positions) < 3 or len(positions) >= MAX_LEGS:
-        return None
-
-    price = mkt["price"]
-    today = date.today()
-
-    try:
-        available = list(_src().expirations())
-    except Exception:
-        return None
-
-    existing_expiries = {pos["expiry"] for pos in positions}
-    existing_strikes  = sorted(pos["strike"] for pos in positions)
-
-    # First expiry in [RECOMMEND_MIN_DTE, RECOMMEND_MAX_DTE] not already held
-    target_expiry    = None
-    earnings_overlap = False
-    for exp_str in available:
-        exp = datetime.strptime(exp_str, "%Y-%m-%d").date()
-        dte = (exp - today).days
-        if RECOMMEND_MIN_DTE <= dte <= RECOMMEND_MAX_DTE and exp_str not in existing_expiries:
-            target_expiry    = exp_str
-            earnings_overlap = (exp >= EARNINGS_DATE)
-            break
-
-    if not target_expiry:
-        return None
-
-    # Strike: next $5 above highest open strike, floored at 10% OTM
-    base          = max(existing_strikes) + 5 if existing_strikes else round(price * 1.12 / 5) * 5
-    target_strike = max(base, round(price * 1.10 / 5) * 5)
-
-    try:
-        chain  = _src().calls(target_expiry)
-        liquid = chain[chain["bid"] > 0.05].copy()
-        if liquid.empty:
-            return None
-        liquid["_dist"] = abs(liquid["strike"] - target_strike)
-        row = liquid.nsmallest(1, "_dist").iloc[0]
-
-        strike  = float(row["strike"])
-        bid     = round(float(row["bid"]), 2)
-        ask     = round(float(row["ask"]), 2)
-        mid     = round((bid + ask) / 2,   2)
-        dte     = days_to_expiry(target_expiry)
-        otm_pct = round((strike - price) / price * 100, 1)
-        iv_raw  = row.get("iv")
-        iv_pct  = round(float(iv_raw) * 100, 1) if iv_raw is not None and not pd.isna(iv_raw) else None
-
-        if mid < 0.10:
-            return None
-
-        return {
-            "strike":           strike,
-            "expiry":           target_expiry,
-            "dte":              dte,
-            "otm_pct":          otm_pct,
-            "bid":              bid,
-            "ask":              ask,
-            "mid":              mid,
-            "iv":               iv_pct,
-            "per_contract":     round(mid * 100, 2),
-            "total_4contracts": round(mid * 400, 2),
-            "earnings_overlap": earnings_overlap,
-            "earnings_label":   EARNINGS_LABEL,
-            "open_legs":        len(positions),
-        }
-    except Exception:
-        return None
-
 # ── NEW-LEG CANDIDATES ────────────────────────────────────────────────────
 def get_new_leg_candidates(positions, mkt):
     """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 45–60 DTE window.
@@ -769,68 +686,6 @@ def get_new_leg_candidates(positions, mkt):
         except Exception as e:
             _yf_log(f"new-leg chain {exp}", False, str(e))
     return out
-
-# ── CHAIN SNAPSHOT (for AI analysis) ─────────────────────────────────────
-def get_chain_snapshot(positions, mkt):
-    """Fetch call chains for the next ANALYSIS_MAX_EXP expiries in the DTE window.
-    Returns a list of expiry dicts each containing a list of strike rows."""
-    price  = mkt["price"]
-    today  = date.today()
-    lo     = price * (1 + ANALYSIS_MIN_OTM)
-    hi     = price * (1 + ANALYSIS_MAX_OTM)
-    held   = {pos["expiry"] for pos in positions}
-
-    try:
-        available = list(_src().expirations())
-    except Exception as e:
-        _yf_log("snapshot options list", False, str(e))
-        return []
-
-    candidates = [
-        exp_str for exp_str in available
-        if ANALYSIS_MIN_DTE <= (datetime.strptime(exp_str, "%Y-%m-%d").date() - today).days <= ANALYSIS_MAX_DTE
-    ][:ANALYSIS_MAX_EXP]
-    _yf_log("snapshot options list", True, f"{len(candidates)} expiries selected")
-
-    result = []
-    for exp_str in candidates:
-        exp = datetime.strptime(exp_str, "%Y-%m-%d").date()
-        dte = (exp - today).days
-        try:
-            calls    = _src().calls(exp_str)
-            filtered = calls[(calls["strike"] >= lo) & (calls["strike"] <= hi) & (calls["bid"] > 0.05)]
-            strikes  = []
-            for _, row in filtered.iterrows():
-                strike  = float(row["strike"])
-                bid     = round(float(row["bid"]), 2)
-                ask     = round(float(row["ask"]), 2)
-                mid     = round((bid + ask) / 2, 2)
-                iv_raw  = row.get("iv")
-                iv_ok   = iv_raw is not None and not pd.isna(iv_raw)
-                strikes.append({
-                    "strike":        strike,
-                    "otm_pct":       round((strike - price) / price * 100, 1),
-                    "bid":           bid,
-                    "ask":           ask,
-                    "mid":           mid,
-                    "iv":            round(float(iv_raw) * 100, 1) if iv_ok else None,
-                    "delta":         _round(row.get("delta"), 3),
-                    "volume":        int(row.get("volume") or 0),
-                    "open_interest": int(row.get("open_interest") or 0),
-                })
-            if strikes:
-                result.append({
-                    "expiry":           exp_str,
-                    "dte":              dte,
-                    "earnings_overlap": (exp >= EARNINGS_DATE),
-                    "already_held":     exp_str in held,
-                    "strikes":          strikes,
-                })
-            _yf_log(f"snapshot chain {exp_str}", True, f"{len(strikes)} strikes in range")
-        except Exception as e:
-            _yf_log(f"snapshot chain {exp_str}", False, str(e))
-            continue
-    return result
 
 # ── EMAIL ─────────────────────────────────────────────────────────────────
 def _wrap(text, width=72, indent="     "):

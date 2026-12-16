@@ -23,7 +23,7 @@ import pandas as pd
 
 SYMBOL        = "AMZN"
 ET            = ZoneInfo("America/New_York")
-CACHE_TTL_SEC = 60   # webapp.py is long-running; keep data at most a minute old
+CACHE_TTL_SEC = 60   # reuse chains within a run (roll and new-leg expiries overlap)
 TRADIER_BASE  = os.environ.get("TRADIER_BASE_URL", "https://api.tradier.com/v1")
 
 CHAIN_COLUMNS = [

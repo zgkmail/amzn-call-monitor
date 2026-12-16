@@ -85,7 +85,6 @@ Edit the constants at the top of `monitor.py`:
   set, and per request whenever a Tradier call fails.
 
 Setup: add the `TRADIER_TOKEN` repository secret (`gh secret set TRADIER_TOKEN`).
-For `webapp.py` locally, export `TRADIER_TOKEN` in the shell first.
 
 ## option_prices.json (read by the Google Sheet and the morning brief)
 

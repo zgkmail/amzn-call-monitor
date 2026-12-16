@@ -1,4 +1,2 @@
 yfinance
 pandas
-flask
-anthropic
