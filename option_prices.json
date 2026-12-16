@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-12-16 16:30 ET",
-  "as_of_utc": "2026-12-16T21:30:15Z",
+  "as_of_et": "2026-12-16 16:51 ET",
+  "as_of_utc": "2026-12-16T21:51:16Z",
   "amzn_price": 250.29,
   "change_pct": -0.23,
   "legs": [
@@ -14,7 +14,90 @@
       "bid": 1.55,
       "ask": 1.63,
       "mid": 1.59,
-      "profit_pct": 68.2
+      "profit_pct": 68.2,
+      "occ_symbol": "AMZN270115C00280000",
+      "contracts": 6,
+      "otm_pct": 11.87,
+      "last": 1.58,
+      "volume": 2648,
+      "open_interest": 27724,
+      "iv": 33.2,
+      "delta": 0.138,
+      "gamma": 0.0095,
+      "theta": -0.0957,
+      "vega": 0.1642,
+      "greeks_as_of": "2026-12-16 21:00:08",
+      "cost_to_close": 978.0,
+      "unrealized_pnl": 2046.0,
+      "notes": "Jan leg filled Nov 30 at $5.00; GTC BTC at $1.00",
+      "roll_candidates": [
+        {
+          "expiry": "2027-01-22",
+          "dte": 37,
+          "strike": 280.0,
+          "bid": 1.81,
+          "ask": 2.32,
+          "mid": 2.06,
+          "delta": 0.1614,
+          "iv": 31.9,
+          "net_credit": 0.18
+        },
+        {
+          "expiry": "2027-01-22",
+          "dte": 37,
+          "strike": 285.0,
+          "bid": 1.14,
+          "ask": 1.65,
+          "mid": 1.4,
+          "delta": 0.1172,
+          "iv": 31.3,
+          "net_credit": -0.49
+        },
+        {
+          "expiry": "2027-01-22",
+          "dte": 37,
+          "strike": 290.0,
+          "bid": 0.85,
+          "ask": 1.17,
+          "mid": 1.01,
+          "delta": 0.084,
+          "iv": 31.6,
+          "net_credit": -0.78
+        },
+        {
+          "expiry": "2027-01-29",
+          "dte": 44,
+          "strike": 280.0,
+          "bid": 2.69,
+          "ask": 3.05,
+          "mid": 2.87,
+          "delta": 0.1889,
+          "iv": 33.2,
+          "net_credit": 1.06
+        },
+        {
+          "expiry": "2027-01-29",
+          "dte": 44,
+          "strike": 285.0,
+          "bid": 1.82,
+          "ask": 2.37,
+          "mid": 2.1,
+          "delta": 0.1437,
+          "iv": 32.9,
+          "net_credit": 0.19
+        },
+        {
+          "expiry": "2027-01-29",
+          "dte": 44,
+          "strike": 290.0,
+          "bid": 1.23,
+          "ask": 1.76,
+          "mid": 1.5,
+          "delta": 0.1074,
+          "iv": 32.5,
+          "net_credit": -0.4
+        }
+      ]
     },
     {
       "leg": "FEB300",
@@ -26,7 +109,132 @@
       "bid": 2.84,
       "ask": 3.05,
       "mid": 2.94,
-      "profit_pct": 46.5
+      "profit_pct": 46.5,
+      "occ_symbol": "AMZN270219C00300000",
+      "contracts": 6,
+      "otm_pct": 19.86,
+      "last": 3.06,
+      "volume": 727,
+      "open_interest": 9646,
+      "iv": 37.3,
+      "delta": 0.1561,
+      "gamma": 0.0061,
+      "theta": -0.0799,
+      "vega": 0.2526,
+      "greeks_as_of": "2026-12-16 21:00:08",
+      "cost_to_close": 1830.0,
+      "unrealized_pnl": 1536.0,
+      "notes": "Feb leg filled Dec 8 at $5.50; GTC BTC at $1.10",
+      "roll_candidates": [
+        {
+          "expiry": "2027-03-19",
+          "dte": 93,
+          "strike": 300.0,
+          "bid": 4.65,
+          "ask": 4.9,
+          "mid": 4.78,
+          "delta": 0.2026,
+          "iv": 36.4,
+          "net_credit": 1.6
+        },
+        {
+          "expiry": "2027-03-19",
+          "dte": 93,
+          "strike": 305.0,
+          "bid": 3.85,
+          "ask": 4.1,
+          "mid": 3.97,
+          "delta": 0.1759,
+          "iv": 36.1,
+          "net_credit": 0.8
+        },
+        {
+          "expiry": "2027-03-19",
+          "dte": 93,
+          "strike": 310.0,
+          "bid": 3.2,
+          "ask": 3.45,
+          "mid": 3.33,
+          "delta": 0.1516,
+          "iv": 36.0,
+          "net_credit": 0.15
+        },
+        {
+          "expiry": "2027-04-16",
+          "dte": 121,
+          "strike": 300.0,
+          "bid": 6.45,
+          "ask": 6.8,
+          "mid": 6.62,
+          "delta": 0.239,
+          "iv": 35.8,
+          "net_credit": 3.4
+        },
+        {
+          "expiry": "2027-04-16",
+          "dte": 121,
+          "strike": 305.0,
+          "bid": 5.4,
+          "ask": 5.95,
+          "mid": 5.68,
+          "delta": 0.213,
+          "iv": 35.6,
+          "net_credit": 2.35
+        },
+        {
+          "expiry": "2027-04-16",
+          "dte": 121,
+          "strike": 310.0,
+          "bid": 4.7,
+          "ask": 5.05,
+          "mid": 4.88,
+          "delta": 0.1889,
+          "iv": 35.4,
+          "net_credit": 1.65
+        }
+      ]
+    }
+  ],
+  "schema_version": 2,
+  "source": "tradier",
+  "realtime": true,
+  "underlying": {
+    "symbol": "AMZN",
+    "last": 250.29,
+    "bid": 250.42,
+    "ask": 250.68,
+    "prev_close": 250.87,
+    "change": -0.58,
+    "change_pct": -0.23,
+    "open": 249.81,
+    "high": 251.8,
+    "low": 245.56,
+    "volume": 49464701,
+    "avg_volume": 42815804,
+    "week_52_high": 287.2,
+    "week_52_low": 196.0,
+    "quote_time_et": "2026-12-16 16:00 ET"
+  },
+  "iv_atm_30d": 36.8,
+  "earnings": {
+    "date": "2026-07-30",
+    "days_until": -139,
+    "stale": true
+  },
+  "portfolio": {
+    "open_legs": 2,
+    "contracts": 12,
+    "shares_covered": 1200,
+    "premium_collected": 6300.0,
+    "cost_to_close": 2808.0,
+    "unrealized_pnl": 3582.0,
+    "delta_shares": -176.5,
+    "theta_per_day": 105.36
+  },
+  "alerts": [
+    {
+      "level": "WARN",
+      "title": "Profit lock-in opportunity \u2014 $280 Call (JAN280)"
     }
   ]
 }
