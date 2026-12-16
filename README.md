@@ -105,5 +105,6 @@ Written on every run. The v1 keys are unchanged; schema v2 only adds keys.
 | `legs[]` | v1: leg, symbol, strike, expiry, dte, premium_sold, bid, ask, mid, profit_pct |
 | `legs[]` (v2) | occ_symbol, contracts, otm_pct, last, volume, open_interest, iv (%), delta, gamma, theta, vega (per share), greeks_as_of, cost_to_close, unrealized_pnl, notes |
 | `legs[].roll_candidates[]` | Same strike, +$5 and +$10 on the next 2 expiries: expiry, dte, strike, bid, ask, mid, delta, iv, net_credit (new bid − current ask, per share) |
+| `new_leg_candidates` | `window` (DTE and OTM bounds, premium floor) and `expiries[]`: up to 3 unheld expiries, those 45–60 DTE first, else the nearest within 30–100 DTE (AMZN often lists none inside the window), each with `dte`, `in_window`, `days_from_nearest_leg`, `spans_earnings` (null if the earnings date is stale) and `strikes[]` ($5 strikes 3–20% OTM): strike, otm_pct, bid, ask, mid, delta, iv, open_interest, volume, yield_pct (mid ÷ spot), yield_60d_pct (scaled to 60 DTE by √(60/dte), since premium grows roughly with √time), meets_floor (yield_60d_pct ≥ 2%), premium_6_contracts |
 
-Greeks and `iv` are `null` when the data came from Yahoo.
+Greeks and `iv` are `null` when the data came from Yahoo. `new_leg_candidates` is `null` if that fetch failed.

@@ -48,6 +48,16 @@ ANALYSIS_MAX_EXP    = 4     # number of expiries to fetch
 ANALYSIS_MIN_OTM    = 0.02  # 2% OTM lower bound
 ANALYSIS_MAX_OTM    = 0.25  # 25% OTM upper bound
 
+# New-leg candidates (written to option_prices.json for the morning brief)
+NEW_LEG_MIN_DTE     = 45    # ladder rule: 45–60 DTE when written
+NEW_LEG_MAX_DTE     = 60
+NEW_LEG_MAX_EXP     = 3     # at most this many expiries
+NEW_LEG_FALLBACK_DTE = (30, 100)  # if the window has no listed expiry, take the nearest ones in this range
+NEW_LEG_MIN_OTM     = 0.03  # 3% OTM lower bound
+NEW_LEG_MAX_OTM     = 0.20  # 20% OTM upper bound
+NEW_LEG_STRIKE_STEP = 5     # only $5 strikes, to keep the list short
+PREMIUM_FLOOR_PCT   = 2.0   # rule: premium ≥ ~2% of spot for ~60 DTE
+
 # ── DATA LOGGING ──────────────────────────────────────────────────────────
 def _yf_log(call, ok, detail=""):
     status = "OK  " if ok else "FAIL"
@@ -674,6 +684,88 @@ def get_leg_recommendation(positions, mkt):
     except Exception:
         return None
 
+# ── NEW-LEG CANDIDATES ────────────────────────────────────────────────────
+def get_new_leg_candidates(positions, mkt):
+    """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 45–60 DTE window.
+    AMZN often lists no expiry inside that window, so expiries are ranked by distance
+    from it within NEW_LEG_FALLBACK_DTE and the nearest NEW_LEG_MAX_EXP are kept;
+    each says whether it is in_window and how far it sits from the open legs.
+    yield_60d_pct scales the premium yield to 60 DTE by sqrt(60/dte) for the 2% floor rule.
+    Returns {"window": {...}, "expiries": [{expiry, dte, spans_earnings, strikes: [...]}]}"""
+    src   = _src()
+    price = mkt["price"]
+    today = date.today()
+    held  = {pos["expiry"] for pos in positions}
+    out   = {"window": {"min_dte": NEW_LEG_MIN_DTE, "max_dte": NEW_LEG_MAX_DTE,
+                        "min_otm_pct": NEW_LEG_MIN_OTM * 100, "max_otm_pct": NEW_LEG_MAX_OTM * 100,
+                        "premium_floor_pct": PREMIUM_FLOOR_PCT},
+             "expiries": []}
+    try:
+        available = sorted(src.expirations())
+    except Exception as e:
+        _yf_log("new-leg expirations", False, str(e))
+        return out
+
+    def _dte(e):
+        return (datetime.strptime(e, "%Y-%m-%d").date() - today).days
+
+    def _gap(e):   # 0 inside the window, else days outside it
+        d = _dte(e)
+        return max(NEW_LEG_MIN_DTE - d, d - NEW_LEG_MAX_DTE, 0)
+
+    lo, hi = NEW_LEG_FALLBACK_DTE
+    pool   = [e for e in available if e not in held and lo <= _dte(e) <= hi]
+    picks  = sorted(sorted(pool, key=lambda e: (_gap(e), _dte(e)))[:NEW_LEG_MAX_EXP])
+    if not picks:
+        _yf_log("new-leg candidates", False, f"no unheld expiry in {lo}–{hi} DTE")
+        return out
+    held_dates = [datetime.strptime(e, "%Y-%m-%d").date() for e in held]
+
+    earnings_known = EARNINGS_DATE >= today
+    for exp in picks:
+        exp_date = datetime.strptime(exp, "%Y-%m-%d").date()
+        dte      = (exp_date - today).days
+        try:
+            calls = src.calls(exp)
+            rows  = calls[(calls["strike"] >= price * (1 + NEW_LEG_MIN_OTM))
+                          & (calls["strike"] <= price * (1 + NEW_LEG_MAX_OTM))
+                          & (calls["strike"] % NEW_LEG_STRIKE_STEP == 0)
+                          & (calls["bid"] > 0.05)]
+            strikes = []
+            for _, r in rows.iterrows():
+                q   = _row_quote(r)
+                yld = q["mid"] / price * 100
+                y60 = yld * (60 / dte) ** 0.5   # premium scales ~ with sqrt(time)
+                strikes.append({
+                    "strike":        float(r["strike"]),
+                    "otm_pct":       round((float(r["strike"]) - price) / price * 100, 2),
+                    "bid":           q["bid"],
+                    "ask":           q["ask"],
+                    "mid":           q["mid"],
+                    "delta":         q["delta"],
+                    "iv":            q["iv"],
+                    "open_interest": q["open_interest"],
+                    "volume":        q["volume"],
+                    "yield_pct":     round(yld, 2),
+                    "yield_60d_pct": round(y60, 2),
+                    "meets_floor":   y60 >= PREMIUM_FLOOR_PCT,
+                    "premium_6_contracts": round(q["mid"] * 600, 2),
+                })
+            out["expiries"].append({
+                "expiry":         exp,
+                "dte":            dte,
+                "in_window":      _gap(exp) == 0,
+                "days_from_nearest_leg": (min(abs((exp_date - h).days) for h in held_dates)
+                                          if held_dates else None),
+                "spans_earnings": (exp_date >= EARNINGS_DATE) if earnings_known else None,
+                "strikes":        strikes,
+            })
+            n_ok = sum(s["meets_floor"] for s in strikes)
+            _yf_log(f"new-leg chain {exp}", True, f"{len(strikes)} strikes, {n_ok} meet {PREMIUM_FLOOR_PCT}% floor")
+        except Exception as e:
+            _yf_log(f"new-leg chain {exp}", False, str(e))
+    return out
+
 # ── CHAIN SNAPSHOT (for AI analysis) ─────────────────────────────────────
 def get_chain_snapshot(positions, mkt):
     """Fetch call chains for the next ANALYSIS_MAX_EXP expiries in the DTE window.
@@ -898,7 +990,8 @@ def _roll_candidates(pos, close_ask, roll_quotes):
             })
     return out
 
-def save_option_log(positions, mkt, option_quotes, alerts=None, roll_quotes=None):
+def save_option_log(positions, mkt, option_quotes, alerts=None, roll_quotes=None,
+                    new_leg_candidates=None):
     """Write option_prices.json for the Google Sheet and the morning brief.
 
     Schema v1 keys (as_of_et, as_of_utc, amzn_price, change_pct, and per-leg
@@ -1013,6 +1106,7 @@ def save_option_log(positions, mkt, option_quotes, alerts=None, roll_quotes=None
             "theta_per_day":     round(totals["theta_per_day"], 2) if have_greeks else None,
         },
         "alerts": [{"level": a["level"], "title": a["title"]} for a in (alerts or [])],
+        "new_leg_candidates": new_leg_candidates,
     }
 
     with open(OPTION_LOG_FILE, "w") as f:
@@ -1046,7 +1140,12 @@ def main():
         alerts, alert_err = run_alerts(positions, mkt, option_quotes, roll_quotes), None
     except Exception as e:
         alerts, alert_err = [], e
-    save_option_log(positions, mkt, option_quotes, alerts, roll_quotes)
+    try:
+        new_legs = get_new_leg_candidates(positions, mkt)
+    except Exception as e:
+        _yf_log("new-leg candidates", False, str(e))
+        new_legs = None
+    save_option_log(positions, mkt, option_quotes, alerts, roll_quotes, new_legs)
     if alert_err:
         raise alert_err
 
