@@ -42,10 +42,10 @@ EARNINGS_LABEL      = EARNINGS_DATE.strftime("%b ") + str(EARNINGS_DATE.day) + (
 EARNINGS_WARN_DAYS  = 14    # start warning this many days before earnings
 
 # New-leg candidates (written to option_prices.json for the morning brief)
-NEW_LEG_MIN_DTE     = 45    # ladder rule: 45–60 DTE when written
+NEW_LEG_MIN_DTE     = 30    # new-leg window: 30–60 DTE
 NEW_LEG_MAX_DTE     = 60
-NEW_LEG_MAX_EXP     = 3     # at most this many expiries
-NEW_LEG_FALLBACK_DTE = (30, 100)  # if the window has no listed expiry, take the nearest ones in this range
+NEW_LEG_MAX_EXP     = 5     # at most this many expiries (covers weeklies across the window)
+NEW_LEG_FALLBACK_DTE = (30, 100)  # if the window has too few unheld expiries, add the nearest ones in this range
 NEW_LEG_MIN_OTM     = 0.03  # 3% OTM lower bound
 NEW_LEG_MAX_OTM     = 0.20  # 20% OTM upper bound
 NEW_LEG_STRIKE_STEP = 5     # only $5 strikes, to keep the list short
@@ -607,9 +607,9 @@ def run_alerts(positions, mkt, option_quotes=None, roll_quotes=None):
 
 # ── NEW-LEG CANDIDATES ────────────────────────────────────────────────────
 def get_new_leg_candidates(positions, mkt):
-    """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 45–60 DTE window.
-    AMZN often lists no expiry inside that window, so expiries are ranked by distance
-    from it within NEW_LEG_FALLBACK_DTE and the nearest NEW_LEG_MAX_EXP are kept;
+    """Calls 3–20% OTM ($5 strikes) on unheld expiries in the 30–60 DTE window.
+    Expiries are ranked by distance from the window within NEW_LEG_FALLBACK_DTE and the
+    nearest NEW_LEG_MAX_EXP are kept, so later ones fill in if the window has too few;
     each says whether it is in_window and how far it sits from the open legs.
     yield_60d_pct scales the premium yield to 60 DTE by sqrt(60/dte) for the 2% floor rule.
     Returns {"window": {...}, "expiries": [{expiry, dte, spans_earnings, strikes: [...]}]}"""
