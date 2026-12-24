@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-12-24 15:31 ET",
-  "as_of_utc": "2026-12-24T20:31:34Z",
+  "as_of_et": "2026-12-24 16:31 ET",
+  "as_of_utc": "2026-12-24T21:31:23Z",
   "amzn_price": 274.21,
   "change_pct": 0.35,
   "legs": [
@@ -296,15 +296,15 @@
   "underlying": {
     "symbol": "AMZN",
     "last": 274.21,
-    "bid": 273.9,
-    "ask": 273.97,
+    "bid": 273.71,
+    "ask": 273.76,
     "prev_close": 273.24,
     "change": 0.97,
     "change_pct": 0.35,
     "open": 274.66,
     "high": 275.6,
     "low": 273.15,
-    "volume": 13929657,
+    "volume": 13946239,
     "avg_volume": 43787118,
     "week_52_high": 287.2,
     "week_52_low": 196.0,
