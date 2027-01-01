@@ -1,6 +1,6 @@
 {
-  "as_of_et": "2026-12-31 16:31 ET",
-  "as_of_utc": "2026-12-31T21:31:27Z",
+  "as_of_et": "2027-01-01 08:31 ET",
+  "as_of_utc": "2027-01-01T13:31:26Z",
   "amzn_price": 270.02,
   "change_pct": -0.67,
   "legs": [
@@ -9,7 +9,7 @@
       "symbol": "AMZN270115C280",
       "strike": 280,
       "expiry": "2027-01-15",
-      "dte": 15,
+      "dte": 14,
       "premium_sold": 5.0,
       "bid": 2.64,
       "ask": 2.77,
@@ -33,7 +33,7 @@
       "roll_candidates": [
         {
           "expiry": "2027-02-05",
-          "dte": 36,
+          "dte": 35,
           "strike": 280.0,
           "bid": 8.2,
           "ask": 10.0,
@@ -44,7 +44,7 @@
         },
         {
           "expiry": "2027-02-05",
-          "dte": 36,
+          "dte": 35,
           "strike": 285.0,
           "bid": 7.0,
           "ask": 8.25,
@@ -55,7 +55,7 @@
         },
         {
           "expiry": "2027-02-05",
-          "dte": 36,
+          "dte": 35,
           "strike": 290.0,
           "bid": 5.65,
           "ask": 6.3,
@@ -66,7 +66,7 @@
         },
         {
           "expiry": "2027-02-12",
-          "dte": 43,
+          "dte": 42,
           "strike": 280.0,
           "bid": 8.95,
           "ask": 11.5,
@@ -77,7 +77,7 @@
         },
         {
           "expiry": "2027-02-12",
-          "dte": 43,
+          "dte": 42,
           "strike": 285.0,
           "bid": 6.7,
           "ask": 10.3,
@@ -88,7 +88,7 @@
         },
         {
           "expiry": "2027-02-12",
-          "dte": 43,
+          "dte": 42,
           "strike": 290.0,
           "bid": 6.25,
           "ask": 8.45,
@@ -104,7 +104,7 @@
       "symbol": "AMZN270219C300",
       "strike": 300,
       "expiry": "2027-02-19",
-      "dte": 50,
+      "dte": 49,
       "premium_sold": 5.5,
       "bid": 4.85,
       "ask": 5.05,
@@ -128,7 +128,7 @@
       "roll_candidates": [
         {
           "expiry": "2027-03-19",
-          "dte": 78,
+          "dte": 77,
           "strike": 300.0,
           "bid": 7.5,
           "ask": 7.75,
@@ -139,7 +139,7 @@
         },
         {
           "expiry": "2027-03-19",
-          "dte": 78,
+          "dte": 77,
           "strike": 305.0,
           "bid": 6.25,
           "ask": 6.45,
@@ -150,7 +150,7 @@
         },
         {
           "expiry": "2027-03-19",
-          "dte": 78,
+          "dte": 77,
           "strike": 310.0,
           "bid": 5.15,
           "ask": 5.35,
@@ -161,7 +161,7 @@
         },
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 300.0,
           "bid": 9.95,
           "ask": 10.25,
@@ -172,7 +172,7 @@
         },
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 305.0,
           "bid": 8.55,
           "ask": 8.8,
@@ -183,7 +183,7 @@
         },
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 310.0,
           "bid": 7.3,
           "ask": 7.55,
@@ -199,7 +199,7 @@
       "symbol": "AMZN270319C310",
       "strike": 310,
       "expiry": "2027-03-19",
-      "dte": 78,
+      "dte": 77,
       "premium_sold": 5.5,
       "bid": 5.15,
       "ask": 5.35,
@@ -223,7 +223,7 @@
       "roll_candidates": [
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 310.0,
           "bid": 7.3,
           "ask": 7.55,
@@ -234,7 +234,7 @@
         },
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 315.0,
           "bid": 6.2,
           "ask": 6.45,
@@ -245,7 +245,7 @@
         },
         {
           "expiry": "2027-04-16",
-          "dte": 106,
+          "dte": 105,
           "strike": 320.0,
           "bid": 5.25,
           "ask": 5.45,
@@ -256,7 +256,7 @@
         },
         {
           "expiry": "2027-06-17",
-          "dte": 168,
+          "dte": 167,
           "strike": 310.0,
           "bid": 13.55,
           "ask": 13.85,
@@ -267,7 +267,7 @@
         },
         {
           "expiry": "2027-06-17",
-          "dte": 168,
+          "dte": 167,
           "strike": 315.0,
           "bid": 12.15,
           "ask": 12.4,
@@ -278,7 +278,7 @@
         },
         {
           "expiry": "2027-06-17",
-          "dte": 168,
+          "dte": 167,
           "strike": 320.0,
           "bid": 10.9,
           "ask": 11.15,
@@ -296,16 +296,16 @@
   "underlying": {
     "symbol": "AMZN",
     "last": 270.02,
-    "bid": 269.55,
-    "ask": 269.85,
+    "bid": 269.6,
+    "ask": 269.74,
     "prev_close": 271.84,
     "change": -1.82,
     "change_pct": -0.67,
     "open": 271.655,
     "high": 271.97,
     "low": 267.47,
-    "volume": 24484439,
-    "avg_volume": 42903095,
+    "volume": 24782224,
+    "avg_volume": 42774655,
     "week_52_high": 287.2,
     "week_52_low": 196.0,
     "quote_time_et": "2026-12-31 16:00 ET"
@@ -313,7 +313,7 @@
   "iv_atm_30d": 30.6,
   "earnings": {
     "date": "2027-02-04",
-    "days_until": 35,
+    "days_until": 34,
     "confirmed": false,
     "stale": false
   },
@@ -334,7 +334,7 @@
     },
     {
       "level": "WARN",
-      "title": "Roll window \u2014 $280 Call (JAN280, 15 DTE)"
+      "title": "Roll window \u2014 $280 Call (JAN280, 14 DTE)"
     },
     {
       "level": "WARN",
@@ -356,7 +356,7 @@
     "expiries": [
       {
         "expiry": "2027-02-05",
-        "dte": 36,
+        "dte": 35,
         "in_window": true,
         "days_from_nearest_leg": 14,
         "spans_earnings": true,
@@ -372,7 +372,7 @@
             "open_interest": 564,
             "volume": 47,
             "yield_pct": 3.37,
-            "yield_60d_pct": 4.35,
+            "yield_60d_pct": 4.41,
             "meets_floor": true,
             "premium_6_contracts": 5460.0
           },
@@ -387,7 +387,7 @@
             "open_interest": 558,
             "volume": 25,
             "yield_pct": 2.82,
-            "yield_60d_pct": 3.64,
+            "yield_60d_pct": 3.69,
             "meets_floor": true,
             "premium_6_contracts": 4572.0
           },
@@ -402,7 +402,7 @@
             "open_interest": 375,
             "volume": 118,
             "yield_pct": 2.21,
-            "yield_60d_pct": 2.85,
+            "yield_60d_pct": 2.89,
             "meets_floor": true,
             "premium_6_contracts": 3582.0
           },
@@ -417,7 +417,7 @@
             "open_interest": 648,
             "volume": 126,
             "yield_pct": 1.63,
-            "yield_60d_pct": 2.1,
+            "yield_60d_pct": 2.13,
             "meets_floor": true,
             "premium_6_contracts": 2640.0
           },
@@ -432,7 +432,7 @@
             "open_interest": 841,
             "volume": 1437,
             "yield_pct": 1.33,
-            "yield_60d_pct": 1.71,
+            "yield_60d_pct": 1.74,
             "meets_floor": false,
             "premium_6_contracts": 2148.0
           },
@@ -447,7 +447,7 @@
             "open_interest": 506,
             "volume": 55,
             "yield_pct": 0.93,
-            "yield_60d_pct": 1.2,
+            "yield_60d_pct": 1.22,
             "meets_floor": false,
             "premium_6_contracts": 1512.0
           },
@@ -462,7 +462,7 @@
             "open_interest": 108,
             "volume": 488,
             "yield_pct": 0.67,
-            "yield_60d_pct": 0.87,
+            "yield_60d_pct": 0.88,
             "meets_floor": false,
             "premium_6_contracts": 1092.0
           },
@@ -477,7 +477,7 @@
             "open_interest": 599,
             "volume": 48,
             "yield_pct": 0.63,
-            "yield_60d_pct": 0.82,
+            "yield_60d_pct": 0.83,
             "meets_floor": false,
             "premium_6_contracts": 1026.0
           },
@@ -500,7 +500,7 @@
       },
       {
         "expiry": "2027-02-12",
-        "dte": 43,
+        "dte": 42,
         "in_window": true,
         "days_from_nearest_leg": 7,
         "spans_earnings": true,
@@ -516,7 +516,7 @@
             "open_interest": 0,
             "volume": 7,
             "yield_pct": 3.78,
-            "yield_60d_pct": 4.47,
+            "yield_60d_pct": 4.52,
             "meets_floor": true,
             "premium_6_contracts": 6132.0
           },
@@ -531,7 +531,7 @@
             "open_interest": 0,
             "volume": 8,
             "yield_pct": 3.15,
-            "yield_60d_pct": 3.72,
+            "yield_60d_pct": 3.76,
             "meets_floor": true,
             "premium_6_contracts": 5100.0
           },
@@ -546,7 +546,7 @@
             "open_interest": 0,
             "volume": 18,
             "yield_pct": 2.72,
-            "yield_60d_pct": 3.22,
+            "yield_60d_pct": 3.25,
             "meets_floor": true,
             "premium_6_contracts": 4410.0
           },
@@ -561,7 +561,7 @@
             "open_interest": 0,
             "volume": 9,
             "yield_pct": 2.13,
-            "yield_60d_pct": 2.52,
+            "yield_60d_pct": 2.55,
             "meets_floor": true,
             "premium_6_contracts": 3450.0
           },
@@ -576,7 +576,7 @@
             "open_interest": 0,
             "volume": 127,
             "yield_pct": 1.45,
-            "yield_60d_pct": 1.71,
+            "yield_60d_pct": 1.74,
             "meets_floor": false,
             "premium_6_contracts": 2352.0
           },
@@ -591,7 +591,7 @@
             "open_interest": 0,
             "volume": 11,
             "yield_pct": 1.23,
-            "yield_60d_pct": 1.45,
+            "yield_60d_pct": 1.47,
             "meets_floor": false,
             "premium_6_contracts": 1986.0
           },
@@ -606,7 +606,7 @@
             "open_interest": 0,
             "volume": 37,
             "yield_pct": 0.8,
-            "yield_60d_pct": 0.94,
+            "yield_60d_pct": 0.96,
             "meets_floor": false,
             "premium_6_contracts": 1296.0
           },
@@ -621,7 +621,7 @@
             "open_interest": 0,
             "volume": 1,
             "yield_pct": 0.8,
-            "yield_60d_pct": 0.94,
+            "yield_60d_pct": 0.95,
             "meets_floor": false,
             "premium_6_contracts": 1290.0
           },
@@ -636,7 +636,7 @@
             "open_interest": 0,
             "volume": 24,
             "yield_pct": 0.63,
-            "yield_60d_pct": 0.74,
+            "yield_60d_pct": 0.75,
             "meets_floor": false,
             "premium_6_contracts": 1014.0
           }
